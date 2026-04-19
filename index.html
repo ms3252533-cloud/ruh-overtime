@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RUH Station — Live Overtime Statistics</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0d2240;
+    --navy-mid: #1a3a6b;
+    --navy-light: #2a5298;
+    --accent: #1e4fa3;
+    --accent-soft: #dce9ff;
+    --text-primary: #0d2240;
+    --text-secondary: #4a6080;
+    --text-muted: #8fa4be;
+    --border: #d0ddf0;
+    --border-light: #eaf0fc;
+    --bg-soft: #f5f8ff;
+    --shadow: 0 1px 3px rgba(13,34,64,0.08), 0 4px 12px rgba(13,34,64,0.06);
+    --shadow-sm: 0 1px 2px rgba(13,34,64,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg-soft); color: var(--text-primary); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+
+  /* HEADER */
+  header { background: var(--navy); color: white; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 64px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(13,34,64,0.25); }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .header-logo { width: 36px; height: 36px; border-radius: 8px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: white; }
+  .header-title { font-size: 15px; font-weight: 600; }
+  .header-subtitle { font-size: 11px; color: rgba(255,255,255,0.55); letter-spacing: 0.04em; text-transform: uppercase; margin-top: 1px; }
+  .live-badge { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; padding: 4px 10px; font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.85); }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 2px rgba(74,222,128,0.3); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .page { max-width: 1200px; margin: 0 auto; padding: 28px 24px; }
+
+  /* PAYROLL */
+  .payroll-section { margin-bottom: 28px; }
+  .section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+  .payroll-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .payroll-btn { padding: 8px 16px; border-radius: 6px; border: 1.5px solid var(--border); background: white; color: var(--text-secondary); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; white-space: nowrap; }
+  .payroll-btn:hover { border-color: var(--navy-light); color: var(--navy); }
+  .payroll-btn.active { background: var(--navy); color: white; border-color: var(--navy); box-shadow: 0 2px 8px rgba(13,34,64,0.25); }
+
+  /* TOTAL */
+  .total-card { background: var(--navy); border-radius: 10px; padding: 16px 20px; color: white; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 16px rgba(13,34,64,0.25); margin-bottom: 20px; }
+  .total-card-label { font-size: 12px; color: rgba(255,255,255,0.6); font-weight: 500; }
+  .total-card-value { font-family: 'DM Mono', monospace; font-size: 36px; font-weight: 500; color: white; letter-spacing: -1px; }
+  .total-card-sub { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+
+  /* STATS */
+  .stats-grid-header { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+  .stats-group-title { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+  .dept-cards { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; }
+  .area-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+  .stat-card { background: white; border-radius: 10px; border: 1px solid var(--border-light); padding: 14px 16px; box-shadow: var(--shadow-sm); }
+  .stat-card-label { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-bottom: 4px; }
+  .stat-card-value { font-family: 'DM Mono', monospace; font-size: 26px; font-weight: 500; color: var(--navy); letter-spacing: -0.5px; line-height: 1.1; }
+  .stat-card-value span { font-size: 13px; font-weight: 400; color: var(--text-muted); margin-left: 3px; }
+  .stat-card-bar { margin-top: 8px; height: 3px; border-radius: 2px; background: var(--border-light); overflow: hidden; }
+  .stat-card-bar-fill { height: 100%; border-radius: 2px; background: var(--navy-light); transition: width 0.4s ease; }
+
+  /* ENTRY SECTION */
+  .entry-section { background: white; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); overflow: hidden; }
+  .entry-header { padding: 16px 20px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; }
+  .entry-header-title { font-size: 14px; font-weight: 600; color: var(--navy); }
+  .entry-header-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+
+  .entry-form { padding: 20px; display: grid; grid-template-columns: repeat(6, 1fr) auto; gap: 12px; align-items: end; border-bottom: 1px solid var(--border-light); }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  select, input[type="number"], input[type="date"] {
+    padding: 9px 12px; border-radius: 6px; border: 1.5px solid var(--border);
+    font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text-primary);
+    background: white; outline: none; transition: border-color 0.15s; width: 100%;
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238fa4be' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
+  }
+  input[type="number"], input[type="date"] { background-image: none; padding-right: 12px; }
+  select:focus, input:focus { border-color: var(--navy-light); }
+  select:disabled { background: var(--bg-soft); color: var(--text-muted); cursor: not-allowed; }
+
+  .btn { padding: 9px 18px; border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s ease; white-space: nowrap; }
+  .btn-primary { background: var(--navy); color: white; }
+  .btn-primary:hover { background: var(--navy-mid); }
+  .btn-primary:disabled { background: #aaa; cursor: not-allowed; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; font-weight: 500; border-radius: 5px; }
+  .btn-edit { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border); }
+  .btn-delete { background: #fff0f0; color: #b91c1c; border: 1px solid #fdd; }
+  .btn-save { background: #e8f7f1; color: #0d7a55; border: 1px solid #b8e8d4; }
+  .btn-cancel { background: var(--bg-soft); color: var(--text-secondary); border: 1px solid var(--border); }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { border-bottom: 2px solid var(--border); }
+  th { text-align: left; padding: 10px 16px; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+  td { padding: 11px 16px; font-size: 13px; border-bottom: 1px solid var(--border-light); color: var(--text-primary); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg-soft); }
+  .td-prn { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted); }
+  .td-hrs { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--navy); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .badge-Motorized { background: #dce9ff; color: #1e4fa3; }
+  .badge-NonMotorized { background: #e0f2e9; color: #0d7a55; }
+  .badge-LineMaintenance { background: #fef3e0; color: #b06a00; }
+  .badge-Others { background: #f0eeff; color: #5b35b8; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 13px; }
+  .empty-icon { font-size: 28px; margin-bottom: 8px; opacity: 0.4; }
+  .edit-row-input { padding: 6px 10px; border-radius: 5px; border: 1.5px solid var(--navy-light); font-family: 'DM Mono', monospace; font-size: 13px; width: 80px; outline: none; }
+
+  /* SPINNER */
+  .spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* LOADING OVERLAY */
+  .loading-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.75); display: flex; align-items: center; justify-content: center; z-index: 200; gap: 10px; font-size: 14px; color: var(--navy); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .loading-overlay.show { opacity: 1; pointer-events: all; }
+  .loading-spinner { width: 22px; height: 22px; border: 3px solid var(--border); border-top-color: var(--navy); border-radius: 50%; animation: spin 0.7s linear infinite; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--navy); color: white; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; box-shadow: 0 4px 20px rgba(13,34,64,0.3); transform: translateY(80px); opacity: 0; transition: all 0.3s ease; z-index: 999; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { background: #0d7a55; }
+  .toast.error { background: #b91c1c; }
+
+  @media (max-width: 1100px) { .entry-form { grid-template-columns: repeat(3,1fr); } }
+  @media (max-width: 900px) { .entry-form { grid-template-columns: 1fr 1fr; } .stats-grid-header { grid-template-columns: 1fr; } .area-cards { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 600px) { .page { padding: 16px 12px; } header { padding: 0 16px; } .entry-form { grid-template-columns: 1fr; } .dept-cards, .area-cards { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <span id="loadingText">Loading data…</span>
+</div>
+
+<header>
+  <div class="header-left">
+    <div class="header-logo">RUH</div>
+    <div>
+      <div class="header-title">RUH Station — Live Overtime Statistics</div>
+      <div class="header-subtitle">Alvest Arabia Equipment Services · AAES</div>
+    </div>
+  </div>
+  <div class="live-badge"><div class="live-dot"></div> Live</div>
+</header>
+
+<div class="page">
+
+  <div class="payroll-section">
+    <div class="section-label">Select Payroll Period</div>
+    <div class="payroll-grid" id="payrollGrid"></div>
+  </div>
+
+  <div class="total-card">
+    <div>
+      <div class="total-card-label">Total OT Hours Consumed</div>
+      <div class="total-card-sub" id="totalPeriodLabel">—</div>
+    </div>
+    <div style="text-align:right">
+      <div class="total-card-value" id="grandTotal">0</div>
+      <div class="total-card-sub">hours</div>
+    </div>
+  </div>
+
+  <div class="stats-grid-header">
+    <div>
+      <div class="stats-group-title">By Department</div>
+      <div class="dept-cards">
+        <div class="stat-card"><div class="stat-card-label">Motorized</div><div class="stat-card-value" id="stat-motorized">0<span>hrs</span></div><div class="stat-card-bar"><div class="stat-card-bar-fill" id="bar-motorized" style="width:0%"></div></div></div>
+        <div class="stat-card"><div class="stat-card-label">Non-Motorized</div><div class="stat-card-value" id="stat-nonmotorized">0<span>hrs</span></div><div class="stat-card-bar"><div class="stat-card-bar-fill" id="bar-nonmotorized" style="width:0%;background:#0d7a55"></div></div></div>
+        <div class="stat-card"><div class="stat-card-label">Line Maintenance</div><div class="stat-card-value" id="stat-linemaint">0<span>hrs</span></div><div class="stat-card-bar"><div class="stat-card-bar-fill" id="bar-linemaint" style="width:0%;background:#c05600"></div></div></div>
+        <div class="stat-card"><div class="stat-card-label">Others</div><div class="stat-card-value" id="stat-others">0<span>hrs</span></div><div class="stat-card-bar"><div class="stat-card-bar-fill" id="bar-others" style="width:0%;background:#5b35b8"></div></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="stats-group-title">By Area (Motorized)</div>
+      <div class="area-cards">
+        <div class="stat-card"><div class="stat-card-label">Floor</div><div class="stat-card-value" id="stat-floor">0<span>hrs</span></div><div class="stat-card-bar"><div class="stat-card-bar-fill" id="bar-floor" style="width:0%"></div></div></div>
+        <div class="stat-card"><div class="stat-card-label">Rear</div><div class="stat-card-value" id="stat-rear">0<span>hrs</span></div><div class="stat-card-bar"><div class="stat-card-bar-fill" id="bar-rear" style="width:0%"></div></div></div>
+        <div class="stat-card"><div class="stat-card-label">Non-Motorized Area</div><div class="stat-card-value" id="stat-nmarea">0<span>hrs</span></div><div class="stat-card-bar"><div class="stat-card-bar-fill" id="bar-nmarea" style="width:0%;background:#6b2a9e"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="entry-section">
+    <div class="entry-header">
+      <div>
+        <div class="entry-header-title">Enter Overtime Data</div>
+        <div class="entry-header-sub">Select payroll period, department, area and employee to log hours</div>
+      </div>
+    </div>
+
+    <div class="entry-form">
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input type="date" id="formDate">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Payroll Period</label>
+        <select id="formPayroll"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Department</label>
+        <select id="formDept" onchange="onDeptChange()">
+          <option value="">— Select —</option>
+          <option value="Motorized">Motorized</option>
+          <option value="Non-Motorized">Non-Motorized</option>
+          <option value="Line Maintenance">Line Maintenance</option>
+          <option value="Others">Others</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Area</label>
+        <select id="formArea" onchange="onAreaChange()" disabled>
+          <option value="">— Select Dept First —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Employee</label>
+        <select id="formEmployee" onchange="onEmployeeChange()" disabled>
+          <option value="">— Select Area First —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">OT Hours</label>
+        <input type="number" id="formHours" placeholder="0.0" min="0" step="0.5" disabled>
+      </div>
+      <div style="display:flex;align-items:flex-end">
+        <button class="btn btn-primary" id="addBtn" onclick="addEntry()" style="width:100%">+ Add</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>PRN</th>
+            <th>Employee</th>
+            <th>Department</th>
+            <th>Area</th>
+            <th>Payroll</th>
+            <th>OT Hours</th>
+            <th style="width:110px">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="entryTable">
+          <tr><td colspan="8"><div class="empty-state"><div class="empty-icon">⏳</div>Loading data from server…</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyJHNsEGST8uV-I18G8t7qrpwxxqMqHA7vF1eKsCooPSVurMtQUnquyXjOAxljC2nSayw/exec";
+
+const PAYROLLS = [
+  "Apr 16 – May 15","May 16 – Jun 15","Jun 16 – Jul 15",
+  "Jul 16 – Aug 15","Aug 16 – Sep 15","Sep 16 – Oct 15",
+  "Oct 16 – Nov 15","Nov 16 – Dec 15"
+];
+
+const EMPLOYEES = {
+  "Motorized": {
+    "Floor": [
+      {prn:"10476",name:"Mohammed AlDarwish"},{prn:"10280",name:"Emerlito Martin"},
+      {prn:"10150",name:"Wilmar Mistica"},{prn:"10174",name:"Priyank Vathiyath"},
+      {prn:"10202",name:"Ramanand"},{prn:"10207",name:"Sunil"},
+      {prn:"10217",name:"Rahamatullah"},{prn:"10279",name:"Diosdado Paguio"},
+      {prn:"10393",name:"Pedro Bertillo"},{prn:"10396",name:"Rodolfo Latona"},
+      {prn:"10445",name:"Kabir"},{prn:"10613",name:"Sachin Sharma"},
+      {prn:"10618",name:"Sher Khan"},{prn:"10629",name:"Singaravelan"},
+      {prn:"10639",name:"Mohammed Alotaibi"},{prn:"10662",name:"Mohsin Mirza"},
+      {prn:"10041",name:"Balbir"}
+    ],
+    "Rear": [
+      {prn:"10163",name:"Rommel Inoy"},{prn:"10134",name:"Renante Hermidilla"},
+      {prn:"10650",name:"Vijayan"},{prn:"10149",name:"Romulo Cruzada"},
+      {prn:"10460",name:"Richard"},{prn:"10218",name:"Aash"},
+      {prn:"10614",name:"Hilal Anwar"},{prn:"10498",name:"Alexes Madera"},
+      {prn:"10502",name:"Samieh Salah Fadoul"},{prn:"10610",name:"Manny Belmonte"},
+      {prn:"10645",name:"Thomas Riju"},{prn:"10678",name:"Faisal Mahmoud"}
+    ]
+  },
+  "Non-Motorized": {
+    "Non-Motorized": [
+      {prn:"10607",name:"Mohammed Abdulmuti"},{prn:"10200",name:"Premkumar"},
+      {prn:"10107",name:"Anandan"},{prn:"10266",name:"Vikash Diudi"},
+      {prn:"10397",name:"Rodelo Gardosi"},{prn:"10432",name:"Ricardo Alinas"},
+      {prn:"10442",name:"Ruben"},{prn:"10473",name:"Naeem"},
+      {prn:"10562",name:"Ibrahim"},{prn:"10566",name:"Muhammad Saleem"},
+      {prn:"10571",name:"Sajjad Ali"},{prn:"10595",name:"Arslan"}
+    ]
+  },
+  "Line Maintenance": {
+    "Line Maintenance": [
+      {prn:"10580",name:"Yasser Al Qarni"},{prn:"10648",name:"Sathiya Seelan"},
+      {prn:"10028",name:"Al Nasser Asuero"},{prn:"10036",name:"Akshay Karuthanari"},
+      {prn:"10140",name:"Rodel Ramos"},{prn:"10146",name:"Ricardo Reyes Ramos"},
+      {prn:"10153",name:"Garcia Angel Jr"},{prn:"10188",name:"Mohammad Zikrullah"},
+      {prn:"10190",name:"Sanjay"},{prn:"10208",name:"Zuber Shakil Ahmed"},
+      {prn:"10401",name:"Ferdinand"},{prn:"10463",name:"Pedro"},
+      {prn:"10462",name:"Haji"},{prn:"10491",name:"Noel Satimbre"},
+      {prn:"10499",name:"Saifullah Shaik"},{prn:"10503",name:"Samih Salah"},
+      {prn:"10517",name:"Areeb Jabbar"},{prn:"10602",name:"Osama Albarjas"}
+    ]
+  },
+  "Others": {
+    "Others": [
+      {prn:"10551",name:"Muruganan"},{prn:"10581",name:"Adeeb Nazir"},
+      {prn:"10630",name:"Abdalla Hassan Younis"},{prn:"10364",name:"Mahmoud Ibrahim Elhaddad"},
+      {prn:"10588",name:"Mohammed Shiyad"},{prn:"10655",name:"Rohmel Mangundayao"}
+    ]
+  }
+};
+
+const BADGE_CLASS = {
+  "Motorized":"Motorized","Non-Motorized":"NonMotorized",
+  "Line Maintenance":"LineMaintenance","Others":"Others"
+};
+
+let entries = [];
+let selectedPayroll = PAYROLLS[0];
+let editingId = null;
+let currentPRN = "";
+let currentName = "";
+
+// ── INIT ──
+function init() {
+  const grid = document.getElementById('payrollGrid');
+  PAYROLLS.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'payroll-btn' + (i === 0 ? ' active' : '');
+    btn.textContent = p;
+    btn.onclick = () => selectPayroll(p, btn);
+    grid.appendChild(btn);
+  });
+
+  const formP = document.getElementById('formPayroll');
+  PAYROLLS.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p; opt.textContent = p;
+    formP.appendChild(opt);
+  });
+
+  document.getElementById('formDate').value = new Date().toISOString().split('T')[0];
+  fetchData();
+}
+
+function selectPayroll(p, btn) {
+  selectedPayroll = p;
+  document.querySelectorAll('.payroll-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateStats();
+  renderTable();
+}
+
+// ── CASCADING DROPDOWNS ──
+function onDeptChange() {
+  const dept = document.getElementById('formDept').value;
+  const areaEl = document.getElementById('formArea');
+  const empEl = document.getElementById('formEmployee');
+  const hrsEl = document.getElementById('formHours');
+  areaEl.innerHTML = '<option value="">— Select Area —</option>';
+  empEl.innerHTML = '<option value="">— Select Area First —</option>';
+  empEl.disabled = true; hrsEl.disabled = true;
+  currentPRN = ""; currentName = "";
+  if (!dept) { areaEl.disabled = true; return; }
+  areaEl.disabled = false;
+  const areas = Object.keys(EMPLOYEES[dept]);
+  areas.forEach(a => {
+    const opt = document.createElement('option');
+    opt.value = a; opt.textContent = a;
+    areaEl.appendChild(opt);
+  });
+  if (areas.length === 1) { areaEl.value = areas[0]; onAreaChange(); }
+}
+
+function onAreaChange() {
+  const dept = document.getElementById('formDept').value;
+  const area = document.getElementById('formArea').value;
+  const empEl = document.getElementById('formEmployee');
+  const hrsEl = document.getElementById('formHours');
+  empEl.innerHTML = '<option value="">— Select Employee —</option>';
+  empEl.disabled = true; hrsEl.disabled = true;
+  currentPRN = ""; currentName = "";
+  if (!area) return;
+  empEl.disabled = false; hrsEl.disabled = false;
+  EMPLOYEES[dept][area].forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = JSON.stringify(e);
+    opt.textContent = `${e.prn} – ${e.name}`;
+    empEl.appendChild(opt);
+  });
+}
+
+function onEmployeeChange() {
+  const raw = document.getElementById('formEmployee').value;
+  if (!raw) { currentPRN = ""; currentName = ""; return; }
+  const emp = JSON.parse(raw);
+  currentPRN = emp.prn; currentName = emp.name;
+}
+
+// ── FETCH (GET) ──
+function fetchData() {
+  showLoading('Loading data…');
+  fetch(SCRIPT_URL)
+    .then(r => r.json())
+    .then(data => {
+      entries = Array.isArray(data) ? data : [];
+      updateStats();
+      renderTable();
+      hideLoading();
+    })
+    .catch(() => {
+      entries = [];
+      updateStats();
+      renderTable();
+      hideLoading();
+      showToast('Could not load from server. Check connection.', 'error');
+    });
+}
+
+// ── ADD (POST) ──
+function addEntry() {
+  const date = document.getElementById('formDate').value;
+  const payroll = document.getElementById('formPayroll').value;
+  const dept = document.getElementById('formDept').value;
+  const area = document.getElementById('formArea').value;
+  const hrs = parseFloat(document.getElementById('formHours').value);
+
+  if (!date || !dept || !area || !currentPRN || !currentName || !hrs || hrs <= 0) {
+    showToast('Please fill all fields with valid data.', 'error'); return;
+  }
+
+  const btn = document.getElementById('addBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Saving…';
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    body: JSON.stringify({ date, payroll, department: dept, area, prn: currentPRN, name: currentName, hours: hrs })
+  })
+  .then(r => r.text())
+  .then(() => {
+    showToast('Entry added successfully.', 'success');
+    document.getElementById('formHours').value = '';
+    document.getElementById('formEmployee').value = '';
+    currentPRN = ""; currentName = "";
+    fetchData();
+  })
+  .catch(() => showToast('Error saving entry. Please try again.', 'error'))
+  .finally(() => { btn.disabled = false; btn.innerHTML = '+ Add'; });
+}
+
+// ── DELETE ──
+function deleteEntry(rowId) {
+  if (!confirm('Delete this entry?')) return;
+  showLoading('Deleting…');
+  fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify({ action: "delete", rowId }) })
+    .then(r => r.text())
+    .then(() => { showToast('Entry deleted.', 'success'); fetchData(); })
+    .catch(() => { hideLoading(); showToast('Error deleting entry.', 'error'); });
+}
+
+// ── EDIT ──
+function startEdit(id) { editingId = id; renderTable(); setTimeout(() => document.getElementById('editInput')?.focus(), 50); }
+function cancelEdit() { editingId = null; renderTable(); }
+function saveEdit(rowId) {
+  const val = parseFloat(document.getElementById('editInput').value);
+  if (isNaN(val) || val < 0) { showToast('Enter a valid number.', 'error'); return; }
+  showLoading('Updating…');
+  fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify({ action: "edit", rowId, hours: val }) })
+    .then(r => r.text())
+    .then(() => { editingId = null; showToast('Entry updated.', 'success'); fetchData(); })
+    .catch(() => { hideLoading(); showToast('Error updating entry.', 'error'); });
+}
+
+// ── STATS ──
+function updateStats() {
+  const filtered = entries.filter(e => e.payroll === selectedPayroll);
+  const total = filtered.reduce((s, e) => s + parseFloat(e.hours || 0), 0);
+  document.getElementById('grandTotal').textContent = total.toFixed(1);
+  document.getElementById('totalPeriodLabel').textContent = selectedPayroll;
+
+  const depts = { motorized:0, nonmotorized:0, linemaint:0, others:0 };
+  const areas = { Floor:0, Rear:0, "Non-Motorized":0 };
+
+  filtered.forEach(e => {
+    const h = parseFloat(e.hours || 0);
+    if (e.department === "Motorized") depts.motorized += h;
+    else if (e.department === "Non-Motorized") depts.nonmotorized += h;
+    else if (e.department === "Line Maintenance") depts.linemaint += h;
+    else if (e.department === "Others") depts.others += h;
+    if (e.area === "Floor") areas.Floor += h;
+    else if (e.area === "Rear") areas.Rear += h;
+    else if (e.area === "Non-Motorized") areas["Non-Motorized"] += h;
+  });
+
+  const maxD = Math.max(...Object.values(depts), 1);
+  const maxA = Math.max(...Object.values(areas), 1);
+  setCard('motorized', depts.motorized, maxD, 'bar-motorized');
+  setCard('nonmotorized', depts.nonmotorized, maxD, 'bar-nonmotorized');
+  setCard('linemaint', depts.linemaint, maxD, 'bar-linemaint');
+  setCard('others', depts.others, maxD, 'bar-others');
+  setCard('floor', areas.Floor, maxA, 'bar-floor');
+  setCard('rear', areas.Rear, maxA, 'bar-rear');
+  setCard('nmarea', areas["Non-Motorized"], maxA, 'bar-nmarea');
+}
+
+function setCard(key, val, max, barId) {
+  const el = document.getElementById('stat-' + key);
+  if (el) el.innerHTML = `${val.toFixed(1)}<span>hrs</span>`;
+  const bar = document.getElementById(barId);
+  if (bar) bar.style.width = (max > 0 ? (val / max * 100) : 0) + '%';
+}
+
+// ── TABLE ──
+function renderTable() {
+  const tbody = document.getElementById('entryTable');
+  const filtered = entries.filter(e => e.payroll === selectedPayroll);
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📋</div>No entries for this payroll period yet.</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(e => {
+    const badgeClass = BADGE_CLASS[e.department] || 'Others';
+    if (editingId === e.rowId) {
+      return `<tr style="background:#f5f8ff">
+        <td style="font-size:12px;color:var(--text-muted)">${e.date||''}</td>
+        <td class="td-prn">${e.prn}</td>
+        <td>${e.name}</td>
+        <td><span class="badge badge-${badgeClass}">${e.department}</span></td>
+        <td style="font-size:12px;color:var(--text-secondary)">${e.area}</td>
+        <td style="font-size:12px;color:var(--text-muted)">${e.payroll}</td>
+        <td><input class="edit-row-input" id="editInput" type="number" value="${e.hours}" min="0" step="0.5"></td>
+        <td><div style="display:flex;gap:5px">
+          <button class="btn btn-sm btn-save" onclick="saveEdit('${e.rowId}')">Save</button>
+          <button class="btn btn-sm btn-cancel" onclick="cancelEdit()">✕</button>
+        </div></td>
+      </tr>`;
+    }
+    return `<tr>
+      <td style="font-size:12px;color:var(--text-muted)">${e.date||''}</td>
+      <td class="td-prn">${e.prn}</td>
+      <td>${e.name}</td>
+      <td><span class="badge badge-${badgeClass}">${e.department}</span></td>
+      <td style="font-size:12px;color:var(--text-secondary)">${e.area}</td>
+      <td style="font-size:12px;color:var(--text-muted)">${e.payroll}</td>
+      <td class="td-hrs">${parseFloat(e.hours||0).toFixed(1)}</td>
+      <td><div style="display:flex;gap:5px">
+        <button class="btn btn-sm btn-edit" onclick="startEdit('${e.rowId}')">Edit</button>
+        <button class="btn btn-sm btn-delete" onclick="deleteEntry('${e.rowId}')">✕</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── UTILS ──
+function showLoading(txt) { document.getElementById('loadingText').textContent = txt||'Loading…'; document.getElementById('loadingOverlay').classList.add('show'); }
+function hideLoading() { document.getElementById('loadingOverlay').classList.remove('show'); }
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.className = 'toast', 3500);
+}
+
+init();
+</script>
+</body>
+</html>
